@@ -1,0 +1,146 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover" />
+  <meta name="theme-color" content="#0b1230" />
+  <meta name="description" content="Ridge Rivals: a 3D two-player hill-climb race with an AI rival, AI-designed stages and an AI pit-crew coach." />
+  <title>Ridge Rivals</title>
+  <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'><path d='M2 54 L22 26 L32 38 L44 18 L62 54 Z' fill='%23ffd23a'/></svg>" />
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Russo+One&family=Inter:wght@400;600;800&display=swap" rel="stylesheet" />
+</head>
+<body>
+  <canvas id="gl"></canvas>
+
+  <!-- ===== HUD ===== -->
+  <div id="hud" class="hidden">
+    <div class="topbar">
+      <div id="hudStage" class="pill"></div>
+      <div class="progress"><i class="mk m0"></i><i class="mk m1"></i><b class="flag">🏁</b></div>
+      <div id="hudTimer" class="pill mono">0:00</div>
+      <button id="btnPause" class="icon-btn" aria-label="Pause">❚❚</button>
+    </div>
+    <div class="pview" data-p="0">
+      <div class="stats">
+        <span class="tagp">P1</span>
+        <span class="lives"></span>
+        <span class="fuel"><i></i></span>
+        <span class="coins">🪙 <b>0</b></span>
+        <span class="score mono">0</span>
+      </div>
+      <div class="banner"></div>
+      <div class="pedals">
+        <button class="pedal brake" data-act="brake" aria-label="Brake">BRAKE</button>
+        <button class="pedal gas" data-act="gas" aria-label="Gas">GAS</button>
+      </div>
+    </div>
+    <div class="pview" data-p="1">
+      <div class="stats">
+        <span class="tagp">P2</span>
+        <span class="lives"></span>
+        <span class="fuel"><i></i></span>
+        <span class="coins">🪙 <b>0</b></span>
+        <span class="score mono">0</span>
+      </div>
+      <div class="banner"></div>
+      <div class="pedals">
+        <button class="pedal brake" data-act="brake" aria-label="Brake">BRAKE</button>
+        <button class="pedal gas" data-act="gas" aria-label="Gas">GAS</button>
+      </div>
+    </div>
+    <div id="countdown"></div>
+  </div>
+
+  <!-- ===== MENU ===== -->
+  <section id="menu" class="screen active">
+    <div class="menu-wrap">
+      <h1 class="logo"><span>RIDGE</span><span>RIVALS</span></h1>
+      <p class="tag">Two buggies. One mountain. Don't land on your head.</p>
+      <div class="modes">
+        <button class="mode p1" data-mode="2p"><b>2 Players</b><small>one device</small></button>
+        <button class="mode p2" data-mode="ai"><b>vs AI Rival</b><small>it adapts to you</small></button>
+      </div>
+      <ul class="rules">
+        <li><i>🏁</i>First to the flag</li>
+        <li><i>⛽</i>Grab fuel</li>
+        <li><i>🪙</i>Coins &amp; flips score</li>
+        <li><i>❤️</i>3 lives a stage</li>
+      </ul>
+      <div class="keys">
+        <span><b class="c0">P1</b><kbd>A</kbd> brake <kbd>D</kbd> gas</span>
+        <span><b class="c1">P2</b><kbd>←</kbd> brake <kbd>→</kbd> gas</span>
+        <span class="air">In the air: gas tilts back, brake tilts forward</span>
+      </div>
+      <div class="meta">
+        <span id="best" class="chip">Best 0</span>
+        <span id="aiStatus" class="chip">AI …</span>
+      </div>
+    </div>
+  </section>
+
+  <!-- ===== STAGE INTRO ===== -->
+  <section id="intro" class="screen">
+    <div class="intro-card">
+      <div id="introNo" class="kicker">Stage 1 / 3</div>
+      <h2 id="introName">Green Ridge</h2>
+      <p id="introNote" class="ai-line"></p>
+      <p id="introRival" class="rival-line"></p>
+    </div>
+  </section>
+
+  <!-- ===== RESULTS ===== -->
+  <section id="results" class="screen">
+    <div class="panel">
+      <div id="resKicker" class="kicker">Stage 1 / 3</div>
+      <h2 id="resTitle">Stage complete</h2>
+      <div id="resScores" class="score-cols"></div>
+      <div class="coach">
+        <div class="coach-head"><span class="ai-badge">AI</span> Pit Crew <span id="coachMeta" class="muted"></span></div>
+        <div id="coachTips" class="tips"></div>
+        <form id="askForm" autocomplete="off">
+          <input id="askInput" maxlength="160" placeholder="Ask the pit crew… e.g. how do I stop flipping?" />
+          <button type="submit">Ask</button>
+        </form>
+        <div id="askAnswer" class="answer"></div>
+      </div>
+      <div class="row">
+        <button id="btnMenu" class="btn ghost">Menu</button>
+        <button id="btnRetry" class="btn ghost">Retry stage</button>
+        <button id="btnNext" class="btn">Next stage</button>
+      </div>
+    </div>
+  </section>
+
+  <!-- ===== FINAL ===== -->
+  <section id="final" class="screen">
+    <div class="panel narrow">
+      <div class="kicker">Match over</div>
+      <h2 id="finalTitle">Champion</h2>
+      <div id="finalScores" class="score-cols"></div>
+      <p id="finalBest" class="muted center"></p>
+      <div class="row">
+        <button class="btn ghost" data-go="menu">Menu</button>
+        <button id="btnAgain" class="btn">Play again</button>
+      </div>
+    </div>
+  </section>
+
+  <!-- ===== PAUSE ===== -->
+  <section id="pause" class="screen">
+    <div class="panel narrow center">
+      <h2>Paused</h2>
+      <div class="col">
+        <button id="btnResume" class="btn">Resume</button>
+        <button id="btnRestart" class="btn ghost">Restart stage</button>
+        <button class="btn ghost" data-go="menu">Quit to menu</button>
+      </div>
+    </div>
+  </section>
+
+  <div id="rotate" class="hidden">Turn your phone sideways for 2 players ↻</div>
+
+  <script type="module" src="/src/main.js"></script>
+</body>
+</html>
