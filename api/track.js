@@ -1,7 +1,7 @@
 // POST /api/track — "Track Architect": designs the next stage from how the players did (adaptive difficulty + RAG).
 import { chatJSON, readBody } from './_lib/llm.js';
 import { retrieveMany } from './_lib/rag.js';
-import { BANDS, PRESETS, THEMES, sanitizeStage } from '../shared/levels.js';
+import { BANDS, HURDLE_TYPES, PRESETS, THEMES, WEATHER, sanitizeStage } from '../shared/levels.js';
 
 const CAUSES = { head: 'landed on head after a jump', flip: 'flipped over backwards on a climb', fuel: 'ran out of fuel' };
 
@@ -31,8 +31,12 @@ export default async function handler(req, res) {
     lost >= 2 || !finishedAll ? 'players struggle lost lives, keep it fair' : 'players dominate no crashes, push difficulty',
     fuelDeaths ? 'fair fuel spacing, ran out of fuel' : '',
     'themes grip slope',
+    lost >= 2 ? 'hurdle density low, gentle weather' : 'hurdle density high, harsher weather',
   ].filter(Boolean).join('; ');
-  const { results, method } = await retrieveMany([q], { k: 4, tag: 'design' });
+  const { results, method } = await retrieveMany([q, 'weather must suit the theme; hurdle density and hurdleTypes'], { k: 4, tag: 'design' });
+  const seenR = new Map();
+  results.flat().forEach((r) => seenR.set(r.id, r));
+  results[0] = [...seenR.values()].slice(0, 6);
   const rules = results[0];
   const band = BANDS[index];
   const prevTheme = last?.theme;
@@ -43,8 +47,9 @@ export default async function handler(req, res) {
     `DESIGN RULES:\n${rules.map((r) => `[${r.id}] ${r.text}`).join('\n')}`,
     `BOUNDS (min,max): ${JSON.stringify(band)}`,
     `Themes allowed: ${Object.keys(THEMES).filter((t) => t !== prevTheme).join(', ')} (previous was ${prevTheme || 'none'}).`,
+    `Weather options: ${Object.keys(WEATHER).join(', ')}. Hurdle types: ${HURDLE_TYPES.join(', ')}.`,
     `HISTORY: ${JSON.stringify(history)}`,
-    'Return JSON: {"name": string, "theme": string, "length": n, "amp": n, "freq": n, "rough": n, "maxSlope": n, "trend": n, "grip": n, "gravity": n, "fuelEvery": n, "coinEvery": n, "nitroEvery": n,',
+    'Return JSON: {"name": string, "theme": string, "weather": string, "hurdles": n, "hurdleTypes": [string], "length": n, "amp": n, "freq": n, "rough": n, "maxSlope": n, "trend": n, "grip": n, "gravity": n, "fuelEvery": n, "coinEvery": n, "nitroEvery": n,',
     '"note": "one sentence (max 18 words) telling the players what you changed and why", "rival": {"name": "2 words", "taunt": "max 12 words"}}',
   ].join('\n\n');
 

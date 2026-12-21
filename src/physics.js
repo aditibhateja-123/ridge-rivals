@@ -1,7 +1,8 @@
-// 2D rigid-body buggy (side-on physics), rendered in 3D.
+// 2D rigid-body car (side-on physics), rendered in 3D.
 // x = forward, y = up, angle a in radians (positive = nose up when facing +x).
+// Every car in the garage is a different `spec` (mass, power, suspension, wheel size...).
 
-export const CAR = {
+export const BASE_SPEC = {
   mass: 220,
   inertia: 190,
   wheels: [{ x: -0.98, y: -0.05 }, { x: 1.0, y: -0.05 }],
@@ -16,16 +17,16 @@ export const CAR = {
   roll: 0.02,
   drag: 1.1,
   airTorque: 1400,
+  gripMul: 1,
+  fuelUse: 1,
+  hull: [[-1.32, -0.28], [1.36, -0.22], [1.3, 0.2], [-1.36, 0.3], [-0.68, 0.95], [0.32, 0.9]],
+  head: { x: -0.15, y: 0.84, r: 0.25 },
 };
 
-// chassis hull points (local) that collide with the ground
-const HULL = [[-1.32, -0.28], [1.36, -0.22], [1.3, 0.2], [-1.36, 0.3], [-0.68, 0.95], [0.32, 0.9]];
-export const HEAD = { x: -0.15, y: 0.84, r: 0.25 };
-
 export class Car {
-  constructor() {
+  constructor(spec = BASE_SPEC) {
+    this.spec = { ...BASE_SPEC, ...spec };
     this.wheelSpin = [0, 0];
-    this.susp = [CAR.rest, CAR.rest];
     this.reset(0, 0, 0);
   }
 
@@ -33,26 +34,30 @@ export class Car {
     this.x = x; this.y = y; this.a = a;
     this.vx = 0; this.vy = 0; this.w = 0;
     this.grounded = 0;
+    this.wasGrounded = 0;
     this.hullContact = false;
     this.headHit = false;
     this.nitro = 0;
-    this.susp = [CAR.rest * 0.7, CAR.rest * 0.7];
+    this.impact = 0; // strongest landing speed this step (for sound)
+    this.susp = [this.spec.rest * 0.7, this.spec.rest * 0.7];
   }
 
   get speed() { return Math.hypot(this.vx, this.vy); }
 
   step(dt, inp, T, fuelOk) {
-    const m = CAR.mass, I = CAR.inertia, r = CAR.radius, L = CAR.rest;
+    const P = this.spec;
+    const m = P.mass, I = P.inertia, r = P.radius, L = P.rest;
     const c = Math.cos(this.a), s = Math.sin(this.a);
     const gas = fuelOk && inp.gas ? 1 : 0;
     const brake = inp.brake ? 1 : 0;
     const { vx, vy, w } = this;
-    let fx = 0, fy = -m * 9.81 * T.gravity, tq = 0;
+    let fx = m * (T.wind || 0) * 0.6, fy = -m * 9.81 * T.gravity, tq = 0;
+    const grip = T.grip * P.gripMul;
 
     const dx = s, dy = -c; // suspension direction (chassis down) in world
     const contacts = [];
     for (let i = 0; i < 2; i++) {
-      const wl = CAR.wheels[i];
+      const wl = P.wheels[i];
       const rx = wl.x * c - wl.y * s, ry = wl.x * s + wl.y * c;
       const ax = this.x + rx, ay = this.y + ry;
       const f = (t) => T.dist(ax + dx * t, ay + dy * t) - r;
@@ -71,20 +76,22 @@ export class Car {
       contacts.push({ contact, t, rx, ry, cx: ax + dx * t, cy: ay + dy * t, bottom });
     }
     const nG = contacts.reduce((n, k) => n + (k.contact ? 1 : 0), 0);
+    this.wasGrounded = this.grounded;
     this.grounded = nG;
+    this.impact = 0;
     const boost = this.nitro > 0 ? 1.7 : 1;
 
     for (let i = 0; i < 2; i++) {
       const k = contacts[i];
       if (!k.contact) {
-        // free wheel: spins with throttle in the air
-        this.wheelSpin[i] += (gas - brake * 0.5) * 25 * dt;
+        this.wheelSpin[i] -= (gas - brake * 0.5) * 25 * dt;
         continue;
       }
       const comp = L - k.t;
       const vax = vx - w * k.ry, vay = vy + w * k.rx;
       const compVel = vax * dx + vay * dy;
-      let Fs = CAR.k * comp + CAR.c * compVel;
+      if (compVel > this.impact) this.impact = compVel;
+      let Fs = P.k * comp + P.c * compVel;
       if (Fs < 0) Fs = 0;
       let Fx = -dx * Fs, Fy = -dy * Fs;
       const n = T.normal(k.cx);
@@ -105,10 +112,10 @@ export class Car {
       const px = wx - n.x * r, py = wy - n.y * r;
       const vt = (vx - w * py) * tx + (vy + w * px) * ty;
       let Ft = 0;
-      if (gas) Ft += Math.min(CAR.fmax * boost, (CAR.power * boost) / Math.max(Math.abs(vt), 2)) / nG;
-      if (brake) Ft -= (vt > 0.6 ? CAR.brake : CAR.reverse) / nG;
-      Ft -= CAR.roll * N * Math.max(-1, Math.min(1, vt));
-      const lim = T.grip * N;
+      if (gas) Ft += Math.min(P.fmax * boost, (P.power * boost) / Math.max(Math.abs(vt), 2)) / nG;
+      if (brake) Ft -= (vt > 0.6 ? P.brake : P.reverse) / nG;
+      Ft -= P.roll * N * Math.max(-1, Math.min(1, vt));
+      const lim = grip * N;
       if (Ft > lim) Ft = lim; else if (Ft < -lim) Ft = -lim;
       fx += tx * Ft; fy += ty * Ft;
       tq += wx * (ty * Ft) - wy * (tx * Ft);
@@ -118,18 +125,20 @@ export class Car {
     // hull + head vs ground
     this.hullContact = false;
     this.headHit = false;
-    const pts = HULL.concat([[HEAD.x, HEAD.y, HEAD.r]]);
-    for (let j = 0; j < pts.length; j++) {
-      const [lx, ly, rad = 0] = pts[j];
+    const hull = P.hull;
+    for (let j = 0; j <= hull.length; j++) {
+      const isHead = j === hull.length;
+      const lx = isHead ? P.head.x : hull[j][0], ly = isHead ? P.head.y : hull[j][1], rad = isHead ? P.head.r : 0;
       const rx = lx * c - ly * s, ry = lx * s + ly * c;
       const d = T.dist(this.x + rx, this.y + ry) - rad;
       if (d >= 0) continue;
-      if (j === pts.length - 1) this.headHit = true;
+      if (isHead) this.headHit = true;
       this.hullContact = true;
       const n = T.normal(this.x + rx);
       const tx = n.y, ty = -n.x;
       const vpx = vx - w * ry, vpy = vy + w * rx;
       const vn = vpx * n.x + vpy * n.y;
+      if (-vn > this.impact) this.impact = -vn;
       let Fn = 90000 * -d - 3500 * vn;
       if (Fn < 0) Fn = 0;
       const vtt = vpx * tx + vpy * ty;
@@ -142,13 +151,13 @@ export class Car {
     }
 
     // air control: gas rotates nose up, brake rotates nose down
-    if (nG === 0) tq += (gas - brake) * CAR.airTorque;
+    if (nG === 0) tq += (gas - brake) * P.airTorque;
 
     this.vx += (fx / m) * dt;
     this.vy += (fy / m) * dt;
     this.w += (tq / I) * dt;
     const sp = Math.hypot(this.vx, this.vy);
-    const dragK = 1 - Math.min(0.5, (CAR.drag * sp / m) * dt);
+    const dragK = 1 - Math.min(0.5, (P.drag * sp / m) * dt);
     this.vx *= dragK; this.vy *= dragK;
     this.w *= 1 - (nG ? 0.9 : 0.35) * dt;
     if (this.w > 9) this.w = 9; else if (this.w < -9) this.w = -9;
@@ -167,7 +176,7 @@ export class Car {
 
   // wheel centre in chassis-local coords (for rendering)
   wheelLocal(i) {
-    const wl = CAR.wheels[i];
+    const wl = this.spec.wheels[i];
     return { x: wl.x, y: wl.y - this.susp[i] };
   }
 }

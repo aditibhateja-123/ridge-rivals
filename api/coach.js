@@ -23,7 +23,9 @@ function summarise(p, stage) {
     airTime: Math.round((Number(p.airTime) || 0) * 10) / 10,
     gasPercent: Math.round(Number(p.gasPct) || 0),
     fuelCans: Number(p.fuelCans) || 0,
-    stage: stage?.name, theme: stage?.theme,
+    car: String(p.car || '').slice(0, 20),
+    stage: stage?.name, theme: stage?.theme, weather: String(stage?.weather || 'clear'),
+    hurdles: [...new Set(Array.isArray(stage?.hurdles) ? stage.hurdles.map(String) : [])].slice(0, 4),
   };
 }
 
@@ -33,6 +35,12 @@ function queryFor(p) {
   if (p.theme === 'glacier') parts.push('ice low grip');
   if (p.theme === 'lunar') parts.push('low gravity long jumps');
   if (p.theme === 'canyon') parts.push('canyon drops crests');
+  if (p.weather === 'rain' || p.weather === 'storm') parts.push('rain slick grip thunderstorm');
+  if (p.weather === 'snow' || p.weather === 'blizzard') parts.push('snow blizzard fog headwind');
+  if (p.weather === 'sand') parts.push('sandstorm headwind fuel');
+  if (p.hurdles.length && p.deaths.length) parts.push(`hurdles ${p.hurdles.join(' ')} crash`);
+  if (p.hurdles.includes('ramp')) parts.push('ramp jumps');
+  if (p.livesLost >= 2) parts.push('choosing a car garage');
   if (!p.deaths.length && p.flips === 0) parts.push('flip tricks points airtime');
   if (!p.finished && !p.deaths.length) parts.push('momentum steep hills speed');
   return parts.filter(Boolean).join('; ') || 'general driving tips landing';
