@@ -555,8 +555,9 @@ export class World {
     const sp = Math.max(0, car.vx);
     const narrow = aspect < 1.2;
     const big = (car.spec.radius || 0.42) > 0.6 ? 2.5 : 0;
-    const dist = (narrow ? 16 : 11.5) + big + sp * 0.28;
-    const look = (narrow ? 3.5 : 6) + sp * 0.3;
+    const tall = aspect < 0.8; // phone held upright
+    const dist = (tall ? 23 : narrow ? 16 : 11.5) + big + sp * (tall ? 0.4 : 0.28);
+    const look = (tall ? 1.2 : narrow ? 3.5 : 6) + sp * (tall ? 0.12 : 0.3);
     // keep the climb ahead in view: rise with the terrain in front of the car
     const T = this.terrain;
     const ahead = T ? Math.max(T.baseH(Math.min(T.length + 60, car.x + look * 1.6)), T.baseH(Math.min(T.length + 60, car.x + look))) : car.y;

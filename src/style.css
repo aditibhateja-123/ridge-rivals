@@ -13,7 +13,8 @@
 * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
 html, body { margin: 0; height: 100%; overflow: hidden; background: var(--ink); color: var(--text); font-family: var(--body); overscroll-behavior: none; }
 body { user-select: none; -webkit-user-select: none; touch-action: none; }
-canvas#gl { position: fixed; inset: 0; width: 100vw; height: 100vh; display: block; }
+canvas#gl { position: fixed; inset: 0; width: 100%; height: 100%; display: block; }
+body { -webkit-touch-callout: none; }
 button { font: inherit; color: inherit; cursor: pointer; border: 0; background: none; }
 .hidden { display: none !important; }
 .mono { font-variant-numeric: tabular-nums; }
@@ -22,7 +23,7 @@ button { font: inherit; color: inherit; cursor: pointer; border: 0; background: 
 .center { text-align: center; }
 
 /* ---------- screens ---------- */
-.screen { position: fixed; inset: 0; display: none; align-items: center; justify-content: center; padding: max(16px, env(safe-area-inset-top)) 16px max(16px, env(safe-area-inset-bottom)); z-index: 10; }
+.screen { position: fixed; inset: 0; display: none; align-items: center; justify-content: center; padding: max(16px, env(safe-area-inset-top)) max(16px, env(safe-area-inset-right)) max(16px, env(safe-area-inset-bottom)) max(16px, env(safe-area-inset-left)); z-index: 10; }
 .screen.active { display: flex; }
 #menu { background: linear-gradient(90deg, rgba(8, 12, 34, 0.86) 0%, rgba(8, 12, 34, 0.55) 45%, rgba(8, 12, 34, 0) 75%); justify-content: flex-start; }
 .menu-wrap { max-width: 460px; width: 100%; padding-left: clamp(0px, 4vw, 56px); animation: rise 0.6s ease-out both; }
@@ -30,12 +31,15 @@ button { font: inherit; color: inherit; cursor: pointer; border: 0; background: 
 .logo span:first-child { color: var(--sun); }
 .logo span:last-child { color: #fff; -webkit-text-stroke: 0; }
 .tag { margin: 14px 0 22px; color: #dfe5ff; font-size: 16px; }
-.modes { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; }
+.modes { display: grid; grid-template-columns: repeat(3, 1fr); gap: 10px; }
 .mode { text-align: left; padding: 16px 18px; border-radius: 16px; background: rgba(255, 255, 255, 0.08); border: 1px solid var(--line); backdrop-filter: blur(8px); transition: transform 0.15s, background 0.15s; position: relative; overflow: hidden; }
 .mode b { display: block; font-family: var(--display); font-weight: 400; font-size: 22px; }
 .mode small { color: var(--muted); font-size: 13px; }
 .mode::after { content: ''; position: absolute; left: 0; top: 0; bottom: 0; width: 5px; }
-.mode.p1::after { background: var(--p0); } .mode.p2::after { background: var(--p1); }
+.mode.p1::after { background: var(--p0); } .mode.p2::after { background: var(--p1); } .mode.net::after { background: linear-gradient(var(--p0), var(--p1)); }
+.modes .mode { padding: 13px 14px; }
+.modes .mode b { font-size: 19px; }
+.modes .mode small { font-size: 12px; }
 .mode:hover, .mode:focus-visible { transform: translateY(-2px); background: rgba(255, 255, 255, 0.15); outline: none; }
 .mode:active { transform: scale(0.98); }
 .rules { list-style: none; padding: 0; margin: 20px 0 14px; display: grid; grid-template-columns: 1fr 1fr; gap: 8px 14px; font-size: 14px; font-weight: 600; }
@@ -64,7 +68,7 @@ body.touch .keys::before { content: 'Hold the GAS / BRAKE pedals on your side.';
 
 /* ---------- HUD ---------- */
 #hud { position: fixed; inset: 0; pointer-events: none; z-index: 5; }
-.topbar { position: absolute; top: max(8px, env(safe-area-inset-top)); left: 10px; right: 10px; display: flex; align-items: center; gap: 10px; z-index: 2; }
+.topbar { position: absolute; top: max(8px, env(safe-area-inset-top)); left: max(10px, env(safe-area-inset-left)); right: max(10px, env(safe-area-inset-right)); display: flex; align-items: center; gap: 10px; z-index: 2; }
 .pill { background: var(--panel); border-radius: 999px; padding: 6px 12px; font-size: 13px; font-weight: 800; white-space: nowrap; backdrop-filter: blur(6px); }
 #hudStage { max-width: 34vw; overflow: hidden; text-overflow: ellipsis; }
 #hudTimer.hurry { background: #d8342b; animation: pulse 0.5s infinite alternate; }
@@ -79,7 +83,7 @@ body.touch .keys::before { content: 'Hold the GAS / BRAKE pedals on your side.';
 .pview { position: absolute; overflow: hidden; border: 0 solid rgba(0, 0, 0, 0.55); }
 .pview[data-p="1"] { border-top-width: 3px; }
 .pview[data-p="1"][style*="top: 0px"] { border-top-width: 0; border-left-width: 3px; }
-.stats { position: absolute; left: 10px; top: 10px; display: flex; align-items: center; gap: 10px; background: var(--panel); padding: 6px 12px 6px 6px; border-radius: 12px; font-weight: 800; font-size: 14px; backdrop-filter: blur(6px); }
+.stats { position: absolute; left: max(10px, env(safe-area-inset-left)); top: 10px; display: flex; align-items: center; gap: 10px; background: var(--panel); padding: 6px 12px 6px 6px; border-radius: 12px; font-weight: 800; font-size: 14px; backdrop-filter: blur(6px); }
 .pview.under-top .stats { top: calc(54px + env(safe-area-inset-top)); }
 .tagp { font-family: var(--display); font-weight: 400; padding: 3px 8px; border-radius: 8px; font-size: 13px; }
 .pview[data-p="0"] .tagp { background: var(--p0); } .pview[data-p="1"] .tagp { background: var(--p1); }
@@ -98,14 +102,38 @@ body.touch .keys::before { content: 'Hold the GAS / BRAKE pedals on your side.';
 #countdown { position: absolute; left: 50%; top: 45%; transform: translate(-50%, -50%); font-family: var(--display); font-size: clamp(70px, 16vw, 160px); color: #fff; text-shadow: 0 8px 0 rgba(0, 0, 0, 0.4); }
 #countdown.go { color: var(--sun); }
 
-.pedals { display: none; position: absolute; left: 0; right: 0; bottom: 0; justify-content: space-between; padding: 0 max(12px, env(safe-area-inset-left)) max(12px, env(safe-area-inset-bottom)); }
+.pedals { display: none; position: absolute; left: 0; right: 0; bottom: 0; justify-content: space-between; padding: 0 max(12px, env(safe-area-inset-right)) max(12px, env(safe-area-inset-bottom)) max(12px, env(safe-area-inset-left)); }
 body.touch .pedals { display: flex; }
 .pedal { pointer-events: auto; touch-action: none; width: clamp(84px, 22vw, 130px); height: clamp(70px, 18vh, 110px); border-radius: 20px; font: 400 15px var(--display); letter-spacing: 0.05em; color: #fff; border: 2px solid rgba(255, 255, 255, 0.35); backdrop-filter: blur(4px); }
 .pedal.brake { background: rgba(220, 60, 50, 0.55); }
 .pedal.gas { background: rgba(40, 190, 90, 0.6); }
 .pedal.down { transform: scale(0.94); filter: brightness(1.3); }
 
-#rotate { position: fixed; inset: 0; z-index: 30; background: rgba(8, 12, 34, 0.92); display: flex; align-items: center; justify-content: center; font-family: var(--display); font-size: 22px; text-align: center; padding: 30px; }
+#rotate { position: fixed; inset: 0; z-index: 30; background: rgba(8, 12, 34, 0.94); display: flex; flex-direction: column; gap: 10px; align-items: center; justify-content: center; font-family: var(--display); font-size: 22px; text-align: center; padding: 30px; }
+#rotate p { margin: 0; }
+#rotate .btn { font-family: var(--body); margin-top: 10px; }
+.rot-icon { font-size: 54px; animation: tilt 1.6s ease-in-out infinite; }
+@keyframes tilt { 0%, 30% { transform: rotate(0); } 60%, 100% { transform: rotate(90deg); } }
+#toast { position: fixed; left: 50%; top: max(14px, env(safe-area-inset-top)); transform: translateX(-50%); z-index: 40; background: #1b2550; border: 1px solid var(--line); padding: 10px 16px; border-radius: 12px; font-weight: 800; font-size: 14px; box-shadow: 0 8px 24px rgba(0, 0, 0, 0.4); animation: rise 0.25s ease-out both; }
+
+/* ---------- online lobby ---------- */
+#online { background: rgba(6, 10, 28, 0.66); backdrop-filter: blur(4px); }
+.lobby p { margin: 0 0 14px; font-size: 14px; line-height: 1.45; }
+.lobby .small { font-size: 13px; margin: 8px 0 0; }
+.btn.wide { width: 100%; }
+.or { display: flex; align-items: center; gap: 10px; color: var(--muted); font-size: 12px; text-transform: uppercase; letter-spacing: 0.1em; margin: 14px 0; }
+.or::before, .or::after { content: ''; flex: 1; height: 1px; background: var(--line); }
+#joinForm { display: flex; gap: 8px; }
+#joinCode { flex: 1; min-width: 0; font: 400 26px var(--display); letter-spacing: 0.3em; text-align: center; text-transform: uppercase; color: var(--text); background: rgba(0, 0, 0, 0.3); border: 1px solid var(--line); border-radius: 12px; padding: 8px 10px; user-select: text; -webkit-user-select: text; }
+#joinCode:focus { outline: 2px solid var(--sun); }
+.code-row { display: flex; align-items: center; justify-content: space-between; gap: 14px; }
+.room-code { font: 400 54px var(--display); letter-spacing: 0.12em; color: var(--sun); line-height: 1.05; }
+#qr { width: 132px; height: 132px; border-radius: 10px; background: #fff; }
+.link-row { display: flex; align-items: center; gap: 10px; margin-top: 12px; font-size: 12px; color: var(--muted); }
+.link-row span { flex: 1; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.status { min-height: 1.4em; font-weight: 700; margin: 14px 0 0 !important; }
+.status.good { color: #8fe7a8; } .status.bad { color: #ff8a7a; }
+#btnStartOnline { margin-top: 14px; }
 
 /* ---------- panels ---------- */
 #results, #final, #pause { background: rgba(6, 10, 28, 0.6); backdrop-filter: blur(3px); }
@@ -224,6 +252,10 @@ body.touch .pedals { display: flex; }
 }
 @media (max-height: 430px) {
   #menu { align-items: flex-start; overflow-y: auto; }
+  .room-code { font-size: 40px; }
+  #qr { width: 104px; height: 104px; }
+  .lobby p { margin-bottom: 8px; }
+  .or { margin: 8px 0; }
   .menu-wrap { max-width: 560px; }
   .rules { grid-template-columns: repeat(4, auto); justify-content: start; gap: 4px 14px; margin: 10px 0 6px; font-size: 12px; }
   .keys { font-size: 11px; gap: 4px 12px; }
@@ -237,7 +269,7 @@ body.touch .pedals { display: flex; }
 @media (max-width: 640px) {
   .menu-wrap { padding-left: 0; }
   #menu { background: linear-gradient(180deg, rgba(8, 12, 34, 0.85), rgba(8, 12, 34, 0.55)); }
-  .modes { grid-template-columns: 1fr 1fr; }
+  .modes { grid-template-columns: repeat(3, 1fr); gap: 8px; }
   .tag { font-size: 14px; }
   .stats { gap: 6px; font-size: 12px; padding: 4px 8px 4px 4px; }
   .fuel { width: 46px; }

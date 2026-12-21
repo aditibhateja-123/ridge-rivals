@@ -9,6 +9,8 @@
     "preview": "vite preview"
   },
   "dependencies": {
+    "peerjs": "^1.5.5",
+    "qrcode": "^1.5.4",
     "three": "^0.188.0"
   },
   "devDependencies": {

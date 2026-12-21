@@ -1,6 +1,6 @@
 # Ridge Rivals
 
-A 3D hill-climb racer. Climb a 10-level Adventure alone, race a friend split-screen on one device, or race an AI rival that adapts to you. Coins you collect buy six different cars in the Garage. Levels have logs, rocks, crates and ramps, and real weather: rain, thunderstorms, snow, blizzards, sandstorms and volcanic ash. AI designs the next match stage, and an AI "Pit Crew" coach uses RAG to explain how you crashed.
+A 3D hill-climb racer. Climb a 10-level Adventure alone, race a friend split-screen on one device, race a friend **online from their own phone** (room code or QR), or race an AI rival that adapts to you. Coins you collect buy six different cars in the Garage. Levels have logs, rocks, crates and ramps, and real weather: rain, thunderstorms, snow, blizzards, sandstorms and volcanic ash. AI designs the next match stage, and an AI "Pit Crew" coach uses RAG to explain how you crashed.
 
 ## Run locally
 
@@ -32,7 +32,7 @@ Vercel builds the Vite frontend into `dist/` and turns every file in `api/` into
 | Requirement | How the game meets it |
 |---|---|
 | Concept | Drive up a mountain and reach the flag without landing on your head |
-| Player mode | **Adventure** (solo, 10 levels), **2 Players** on one device (split-screen), or **vs AI** rival |
+| Player mode | **Adventure** (solo, 10 levels), **2 Players** on one device (split-screen), **Online** (two devices, human vs human), or **vs AI** rival |
 | Levels | 10 Adventure levels from Sunny Meadow to Moon Base. Each is longer and steeper, with less grip, more hurdles and harsher weather. The 3-stage match gets harder each stage too |
 | Lives | 3 per level; respawn at the last checkpoint flag (every 100 m) |
 | Scoring | 1 point per metre, 10 per coin, 50 per flip, 200 for finishing, 100 for finishing first. Adventure gives up to 3 stars per level (finish, no lives lost, 60% of coins) |
@@ -42,9 +42,23 @@ Vercel builds the Vite frontend into `dist/` and turns every file in `api/` into
 | Hurdles | Logs, rock piles, crate stacks and jump ramps are part of the physics ground |
 | Weather | Rain and storms (less grip, lightning, headwind), snow, blizzard (fog and wind), sandstorm, volcanic ash; low gravity on the Moon |
 | Sound | Synthesized engine per car plus effects (coins, fuel, nitro, flips, landings, crashes, thunder, countdown) and weather ambience, with a mute button |
-| Mobile | On-screen GAS/BRAKE pedals for each player, multi-touch, layouts for phones in landscape |
+| Mobile | On-screen GAS/BRAKE pedals, multi-touch, landscape and portrait layouts, notch-safe HUD, full screen + landscape lock on Android, "Add to Home Screen" opens full screen in landscape |
 | Timer | Race clock, plus a 20 s "hurry" countdown once someone finishes |
 | Power-ups | Fuel cans and nitro bottles |
+
+## Online play (two devices)
+
+1. One player taps **Online → Host a game**. A 4-letter room code and a QR code appear.
+2. The friend scans the QR (or opens the link, or types the code under **Online → Join**).
+3. The host taps **Start race**. Both play the same 3-stage match, each on their own screen; the other car is shown as a see-through ghost in the next lane.
+
+How it works (`src/net.js`):
+
+- Browsers connect directly with **WebRTC** (PeerJS). PeerJS's free public server only introduces the two browsers; if a network blocks direct links, PeerJS's TURN relay carries the data.
+- Each device simulates its own car and sends 20 updates per second (position, angle, suspension, wheels, lives, coins, fuel). The other car is drawn 120 ms in the past and blended between updates, so it moves smoothly.
+- The **host is in charge of the match**: it picks or asks the AI Track Architect for each stage, sends it to the guest, starts both countdowns together, decides when the stage ends and sends the final numbers so both screens show the same result.
+- If the friend's connection drops (closed tab or 9 s of silence) the other player gets a message and returns to the menu.
+- Coins you collect online go into your own wallet.
 
 ## Where the AI is
 
@@ -79,6 +93,7 @@ Vercel builds the Vite frontend into `dist/` and turns every file in `api/` into
 - A headless physics simulation ran the AI bot at skills 0.3 / 0.6 / 0.9 and a "full throttle" driver on every stage.
 - Results: every stage is finishable, and the harder stages punish holding the gas.
 - A second simulation drove all 6 cars through Adventure levels 1, 3, 5, 7 and 10 with hurdles. Every car finishes every level; the Lunar Rover's air control was toned down after it head-crashed too often.
+- Online: two browser tabs as two devices — hosting, joining by link, a wrong code, synced stages (including an AI-designed one), the same results on both screens, and a friend disconnecting mid-race.
 - In the browser: full matches in both modes, Adventure clear with stars and coins, buying and selecting cars, every weather type, and phone layouts (split-screen and touch pedals).
 
 ## Project map
@@ -93,6 +108,8 @@ src/render.js         Three.js world: shadows, sky, terrain, hurdles, split-scre
 src/weather.js        rain, snow, sand, ash particles, lightning
 src/audio.js          synthesized engine, effects and ambience (Web Audio)
 src/garage.js         3D turntable in the Garage
+src/net.js            online play: rooms, WebRTC connection, messages
+public/               app icons + web manifest (full screen, landscape)
 src/bot.js            AI rival driver
 src/ai.js             browser calls to /api
 api/track.js          Track Architect (LLM + RAG)

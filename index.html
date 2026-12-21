@@ -7,6 +7,11 @@
   <meta name="description" content="Ridge Rivals: a 3D hill-climb racer. 10-level adventure, 2-player split-screen, an adaptive AI rival, AI-designed stages and an AI pit-crew coach." />
   <title>Ridge Rivals</title>
   <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'><path d='M2 54 L22 26 L32 38 L44 18 L62 54 Z' fill='%23ffd23a'/></svg>" />
+  <link rel="manifest" href="/manifest.webmanifest" />
+  <meta name="mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
+  <link rel="apple-touch-icon" href="/icon-192.png" />
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
   <link href="https://fonts.googleapis.com/css2?family=Russo+One&family=Inter:wght@400;600;800&display=swap" rel="stylesheet" />
@@ -57,6 +62,7 @@
       <div class="modes">
         <button class="mode p1" data-mode="2p"><b>2 Players</b><small>one device</small></button>
         <button class="mode p2" data-mode="ai"><b>vs AI</b><small>adaptive rival</small></button>
+        <button id="btnOnline" class="mode net"><b>Online</b><small>friend's phone</small></button>
       </div>
       <div class="row-btns">
         <button id="btnGarage" class="chipbtn">🚙 Garage · 🪙 <b class="wallet">0</b></button>
@@ -102,6 +108,32 @@
           <div id="carList" class="car-list"></div>
         </div>
       </div>
+    </div>
+  </section>
+
+  <!-- ===== ONLINE LOBBY ===== -->
+  <section id="online" class="screen">
+    <div class="panel narrow lobby">
+      <div class="panel-top"><button id="btnLeave" class="btn ghost sm">← Back</button><h2>Online</h2></div>
+      <div id="lobbyStart" class="lobby-step">
+        <p class="muted">Race a friend on another phone or laptop. One of you hosts, the other joins with the code.</p>
+        <button id="btnHost" class="btn wide">Host a game</button>
+        <div class="or"><span>or join</span></div>
+        <form id="joinForm" autocomplete="off">
+          <input id="joinCode" maxlength="4" placeholder="CODE" autocapitalize="characters" spellcheck="false" inputmode="text" />
+          <button type="submit" class="btn">Join</button>
+        </form>
+      </div>
+      <div id="lobbyHost" class="lobby-step hidden">
+        <div class="code-row">
+          <div><div class="kicker">Room code</div><div id="roomCode" class="room-code">····</div></div>
+          <canvas id="qr" width="132" height="132" aria-label="QR code to join"></canvas>
+        </div>
+        <div class="link-row"><span id="roomLink" class="mono"></span><button id="btnShare" class="btn ghost sm">Share link</button></div>
+      </div>
+      <p id="lobbyStatus" class="status"></p>
+      <p id="lobbyCar" class="muted small"></p>
+      <button id="btnStartOnline" class="btn wide hidden">Start race</button>
     </div>
   </section>
 
@@ -166,7 +198,12 @@
     </div>
   </section>
 
-  <div id="rotate" class="hidden">Turn your phone sideways for 2 players ↻</div>
+  <div id="rotate" class="hidden">
+    <div class="rot-icon">📱↻</div>
+    <p>Turn your phone sideways</p>
+    <button id="btnPortrait" class="btn ghost sm">Play in portrait</button>
+  </div>
+  <div id="toast" class="hidden"></div>
 
   <script type="module" src="/src/main.js"></script>
 </body>
